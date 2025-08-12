@@ -191,7 +191,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 **Uday Jaggumanthri**
 - GitHub: [@udayjaggumanthri](https://github.com/udayjaggumanthri)
-- Email: uday.jaggumanthri@example.com
+- Email: udayjaggumanthri@gmail.com
 
 ## 🙏 Acknowledgments
 
