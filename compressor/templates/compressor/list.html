@@ -1,0 +1,128 @@
+{% extends 'compressor/base.html' %}
+
+{% block title %}Image Gallery - Image Compressor{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>
+                <i class="fas fa-images me-2"></i>Image Gallery
+            </h2>
+            <a href="{% url 'upload_image' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Upload New Image
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if images %}
+<div class="row">
+    {% for image in images %}
+    <div class="col-lg-4 col-md-6 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-4">
+                        {% if image.compressed_image %}
+                            <img src="{{ image.compressed_image.url }}" 
+                                 alt="Compressed {{ image.original_filename }}" 
+                                 class="img-fluid rounded"
+                                 style="width: 100%; height: 80px; object-fit: cover;">
+                        {% elif image.original_image %}
+                            <img src="{{ image.original_image.url }}" 
+                                 alt="Original {{ image.original_filename }}" 
+                                 class="img-fluid rounded"
+                                 style="width: 100%; height: 80px; object-fit: cover;">
+                        {% else %}
+                            <div class="bg-light rounded d-flex align-items-center justify-content-center" 
+                                 style="width: 100%; height: 80px;">
+                                <i class="fas fa-image text-muted"></i>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="col-8">
+                        <h6 class="card-title mb-2" title="{{ image.original_filename }}">
+                            {{ image.original_filename|truncatechars:20 }}
+                        </h6>
+                        <p class="card-text small text-muted mb-2">
+                            <i class="fas fa-calendar me-1"></i>
+                            {{ image.uploaded_at|date:"M d, Y" }}
+                        </p>
+                        {% if image.compression_ratio > 0 %}
+                            <span class="badge bg-success mb-2">
+                                {{ image.compression_ratio }}% saved
+                            </span>
+                        {% else %}
+                            <span class="badge bg-warning mb-2">
+                                Processing...
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <hr class="my-3">
+                
+                <div class="row text-center small">
+                    <div class="col-6">
+                        <div class="text-muted">Original</div>
+                        <strong>{{ image.original_size|filesizeformat }}</strong>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-muted">Compressed</div>
+                        <strong>
+                            {% if image.compressed_size > 0 %}
+                                {{ image.compressed_size|filesizeformat }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </strong>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-footer bg-transparent">
+                <div class="d-flex justify-content-between align-items-center">
+                    <a href="{% url 'image_detail' image.pk %}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-eye me-1"></i>View Details
+                    </a>
+                    {% if image.compressed_image %}
+                        <a href="{{ image.compressed_image.url }}" 
+                           download="{{ image.compressed_filename }}"
+                           class="btn btn-success btn-sm">
+                            <i class="fas fa-download me-1"></i>Download
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination would go here if needed -->
+<div class="row mt-4">
+    <div class="col-12 text-center">
+        <p class="text-muted">
+            Showing {{ images|length }} image{{ images|length|pluralize }}
+        </p>
+    </div>
+</div>
+
+{% else %}
+<div class="row">
+    <div class="col-12">
+        <div class="text-center py-5">
+            <i class="fas fa-images fa-4x text-muted mb-4"></i>
+            <h4 class="text-muted">No images uploaded yet</h4>
+            <p class="text-muted mb-4">
+                Start by uploading your first image to compress
+            </p>
+            <a href="{% url 'upload_image' %}" class="btn btn-primary btn-lg">
+                <i class="fas fa-upload me-2"></i>Upload Your First Image
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,216 @@
+{% extends 'compressor/base.html' %}
+
+{% block title %}Batch Compression Results - Image Compressor{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>
+                <i class="fas fa-images me-2"></i>Batch Compression Results
+            </h2>
+            <a href="{% url 'upload_image' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Compress More Images
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Batch Statistics -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="stats-card">
+            <h5 class="mb-3">
+                <i class="fas fa-chart-line me-2"></i>Batch Statistics
+            </h5>
+            <div class="row text-center">
+                <div class="col-md-3 col-6 mb-3">
+                    <h3>{{ batch_stats.total_images }}</h3>
+                    <small>Images Processed</small>
+                </div>
+                <div class="col-md-3 col-6 mb-3">
+                    <h3>{{ batch_stats.total_savings_percent|floatformat:1 }}%</h3>
+                    <small>Average Reduction</small>
+                </div>
+                <div class="col-md-3 col-6 mb-3">
+                    <h3>{{ batch_stats.savings_display }}</h3>
+                    <small>Total Space Saved</small>
+                </div>
+                <div class="col-md-3 col-6 mb-3">
+                    <h3>{{ batch_stats.compressed_size_display }}</h3>
+                    <small>Final Total Size</small>
+                </div>
+            </div>
+            <hr class="my-3" style="border-color: rgba(255,255,255,0.3);">
+            <div class="row text-center">
+                <div class="col-6">
+                    <strong>Original Total:</strong><br>
+                    <span>{{ batch_stats.original_size_display }}</span>
+                </div>
+                <div class="col-6">
+                    <strong>Compressed Total:</strong><br>
+                    <span>{{ batch_stats.compressed_size_display }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Progress Bar -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>Overall Compression Progress
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="progress mb-3" style="height: 25px;">
+                    <div class="progress-bar bg-success" 
+                         role="progressbar" 
+                         style="width: {{ batch_stats.total_savings_percent }}%"
+                         aria-valuenow="{{ batch_stats.total_savings_percent }}" 
+                         aria-valuemin="0" 
+                         aria-valuemax="100">
+                        {{ batch_stats.total_savings_percent|floatformat:1 }}% Saved
+                    </div>
+                </div>
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="text-muted small">Original Size</div>
+                        <strong>{{ batch_stats.original_size_display }}</strong>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted small">Bytes Saved</div>
+                        <strong>{{ batch_stats.savings_display }}</strong>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted small">Final Size</div>
+                        <strong>{{ batch_stats.compressed_size_display }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Individual Images -->
+<div class="row">
+    <div class="col-12">
+        <h5 class="mb-3">
+            <i class="fas fa-list me-2"></i>Individual Results
+        </h5>
+    </div>
+</div>
+
+<div class="row">
+    {% for image in images %}
+    <div class="col-lg-6 col-xl-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-4">
+                        {% if image.compressed_image %}
+                            <img src="{{ image.compressed_image.url }}" 
+                                 alt="Compressed {{ image.original_filename }}" 
+                                 class="img-fluid rounded"
+                                 style="width: 100%; height: 80px; object-fit: cover;">
+                        {% elif image.original_image %}
+                            <img src="{{ image.original_image.url }}" 
+                                 alt="Original {{ image.original_filename }}" 
+                                 class="img-fluid rounded"
+                                 style="width: 100%; height: 80px; object-fit: cover;">
+                        {% endif %}
+                    </div>
+                    <div class="col-8">
+                        <h6 class="card-title mb-2" title="{{ image.original_filename }}">
+                            {{ image.original_filename|truncatechars:25 }}
+                        </h6>
+                        <div class="mb-2">
+                            {% if image.compression_ratio > 0 %}
+                                <span class="badge bg-success">
+                                    {{ image.compression_ratio }}% saved
+                                </span>
+                            {% else %}
+                                <span class="badge bg-warning">
+                                    Processing...
+                                </span>
+                            {% endif %}
+                        </div>
+                        <div class="row text-center small">
+                            <div class="col-6">
+                                <div class="text-muted">Original</div>
+                                <strong>{{ image.original_size|filesizeformat }}</strong>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-muted">Compressed</div>
+                                <strong>
+                                    {% if image.compressed_size > 0 %}
+                                        {{ image.compressed_size|filesizeformat }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-footer bg-transparent">
+                <div class="d-flex justify-content-between align-items-center">
+                    <a href="{% url 'image_detail' image.pk %}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-eye me-1"></i>Details
+                    </a>
+                    {% if image.compressed_image %}
+                        <a href="{{ image.compressed_image.url }}" 
+                           download="{{ image.compressed_filename }}"
+                           class="btn btn-success btn-sm">
+                            <i class="fas fa-download me-1"></i>Download
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Action Buttons -->
+<div class="row mt-4">
+    <div class="col-12 text-center">
+        <div class="btn-group" role="group">
+            <a href="{% url 'upload_image' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Compress More Images
+            </a>
+            <a href="{% url 'image_list' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-images me-2"></i>View All Images
+            </a>
+            <button type="button" class="btn btn-success" id="downloadAllBtn">
+                <i class="fas fa-download me-2"></i>Download All Compressed
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const downloadAllBtn = document.getElementById('downloadAllBtn');
+    
+    if (downloadAllBtn) {
+        downloadAllBtn.addEventListener('click', function() {
+            // Download all compressed images
+            const downloadLinks = document.querySelectorAll('a[download]');
+            downloadLinks.forEach((link, index) => {
+                setTimeout(() => {
+                    link.click();
+                }, index * 500); // Stagger downloads by 500ms
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

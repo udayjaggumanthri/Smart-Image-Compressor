@@ -1,0 +1,190 @@
+{% extends 'compressor/base.html' %}
+
+{% block title %}Image Details - Image Compressor{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>
+                <i class="fas fa-image me-2"></i>Compression Results
+            </h2>
+            <a href="{% url 'upload_image' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Compress Another
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-4 mb-4">
+        <div class="stats-card">
+            <h5 class="mb-3">
+                <i class="fas fa-chart-line me-2"></i>Compression Stats
+            </h5>
+            <div class="row text-center">
+                <div class="col-6">
+                    <h3>{{ image.compression_ratio }}%</h3>
+                    <small>Size Reduction</small>
+                </div>
+                <div class="col-6">
+                    <h3>{{ compressed_size_display }}</h3>
+                    <small>Final Size</small>
+                </div>
+            </div>
+            <hr class="my-3" style="border-color: rgba(255,255,255,0.3);">
+            <div class="row text-center">
+                <div class="col-6">
+                    <strong>Original:</strong><br>
+                    <span>{{ original_size_display }}</span>
+                </div>
+                <div class="col-6">
+                    <strong>Compressed:</strong><br>
+                    <span>{{ compressed_size_display }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>File Information
+                </h6>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tr>
+                        <td><strong>Original Name:</strong></td>
+                        <td>{{ image.original_filename }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Uploaded:</strong></td>
+                        <td>{{ image.uploaded_at|date:"M d, Y H:i" }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Compressed:</strong></td>
+                        <td>{{ image.compressed_at|date:"M d, Y H:i" }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Status:</strong></td>
+                        <td>
+                            {% if image.compressed_size <= 92160 %}
+                                <span class="badge bg-success">
+                                    <i class="fas fa-check me-1"></i>Under 90KB
+                                </span>
+                            {% else %}
+                                <span class="badge bg-warning">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>Over 90KB
+                                </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="fas fa-file-image me-2"></i>Original Image
+                        </h6>
+                    </div>
+                    <div class="card-body text-center">
+                        {% if image.original_image %}
+                            <img src="{{ image.original_image.url }}" 
+                                 alt="Original Image" 
+                                 class="image-preview mb-3">
+                            <div class="text-muted small">
+                                {{ original_size_display }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="fas fa-compress-alt me-2"></i>Compressed Image
+                        </h6>
+                    </div>
+                    <div class="card-body text-center">
+                        {% if image.compressed_image %}
+                            <img src="{{ image.compressed_image.url }}" 
+                                 alt="Compressed Image" 
+                                 class="image-preview mb-3">
+                            <div class="text-muted small mb-3">
+                                {{ compressed_size_display }}
+                            </div>
+                            <a href="{{ image.compressed_image.url }}" 
+                               download="{{ image.compressed_filename }}"
+                               class="btn btn-success">
+                                <i class="fas fa-download me-2"></i>Download
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>Compression Progress
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="progress mb-3" style="height: 25px;">
+                    <div class="progress-bar bg-success" 
+                         role="progressbar" 
+                         style="width: {{ image.compression_ratio }}%"
+                         aria-valuenow="{{ image.compression_ratio }}" 
+                         aria-valuemin="0" 
+                         aria-valuemax="100">
+                        {{ image.compression_ratio }}% Saved
+                    </div>
+                </div>
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="text-muted small">Original Size</div>
+                        <strong>{{ original_size_display }}</strong>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted small">Bytes Saved</div>
+                        <strong>{{ image.original_size|add:"-"|add:image.compressed_size|filesizeformat }}</strong>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted small">Final Size</div>
+                        <strong>{{ compressed_size_display }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12 text-center">
+        <div class="btn-group" role="group">
+            <a href="{% url 'upload_image' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Compress Another Image
+            </a>
+            <a href="{% url 'image_list' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-images me-2"></i>View All Images
+            </a>
+            {% if image.compressed_image %}
+            <a href="{{ image.compressed_image.url }}" 
+               download="{{ image.compressed_filename }}"
+               class="btn btn-success">
+                <i class="fas fa-download me-2"></i>Download Compressed
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

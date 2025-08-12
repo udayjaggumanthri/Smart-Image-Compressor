@@ -1,0 +1,312 @@
+{% extends 'compressor/base.html' %}
+
+{% block title %}Upload Image - Image Compressor{% endblock %}
+
+{% block extra_css %}
+<style>
+    .upload-area {
+        position: relative;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-upload me-2"></i>Upload Images for Compression
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" id="uploadForm" onsubmit="return handleFormSubmit();">
+                    {% csrf_token %}
+                    
+                    <div class="upload-area mb-4" id="uploadArea">
+                        <div id="uploadContent">
+                            <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
+                            <h5>Drag & Drop your images here</h5>
+                            <p class="text-muted">or click to browse (multiple selection supported)</p>
+                            <div style="position: relative;">
+                                {{ form.images }}
+                            </div>
+                            <small class="text-muted d-block mt-2">
+                                Supported formats: JPG, JPEG, PNG, WebP (Max: 50MB each, up to 10 images)
+                            </small>
+                        </div>
+                        
+                        <div id="previewContent" style="display: none;">
+                            <div id="imagePreviewContainer" class="row"></div>
+                            <div id="imageInfo" class="text-muted mt-3"></div>
+                            <button type="button" class="btn btn-outline-secondary btn-sm mt-2" id="changeImage">
+                                <i class="fas fa-edit me-1"></i>Change Images
+                            </button>
+                        </div>
+                    </div>
+                    
+                    {% if form.images.errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.images.errors %}
+                                <i class="fas fa-exclamation-triangle me-2"></i>{{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                            <i class="fas fa-compress-alt me-2"></i>Compress Images
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="mt-4">
+                    <h6 class="text-muted">
+                        <i class="fas fa-info-circle me-2"></i>How it works:
+                    </h6>
+                    <ul class="text-muted small">
+                        <li>Upload multiple images (JPG, JPEG, PNG, or WebP)</li>
+                        <li>We'll compress each to under 90KB while preserving quality</li>
+                        <li>Download your compressed images instantly</li>
+                        <li>Process up to 10 images at once</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if recent_images %}
+<div class="row mt-5">
+    <div class="col-12">
+        <h5 class="mb-3">
+            <i class="fas fa-history me-2"></i>Recent Compressions
+        </h5>
+        <div class="row">
+            {% for image in recent_images %}
+            <div class="col-md-6 col-lg-4 mb-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h6 class="card-title">{{ image.original_filename }}</h6>
+                        <p class="card-text small text-muted">
+                            <i class="fas fa-calendar me-1"></i>{{ image.uploaded_at|date:"M d, Y H:i" }}
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge bg-success compression-badge">
+                                {{ image.compression_ratio }}% saved
+                            </span>
+                            <a href="{% url 'image_detail' image.pk %}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-eye me-1"></i>View
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Progress Modal -->
+<div class="modal fade" id="progressModal" tabindex="-1" aria-labelledby="progressModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="progressModalLabel">
+                    <i class="fas fa-compress-alt me-2"></i>Compressing Images
+                </h5>
+            </div>
+            <div class="modal-body text-center">
+                <div class="mb-3">
+                    <i class="fas fa-spinner fa-spin fa-3x text-primary"></i>
+                </div>
+                <h6 id="progressText">Processing your images...</h6>
+                <p class="text-muted" id="progressDetail">Please wait while we compress your images to optimize their size.</p>
+                <div class="progress mt-3">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated"
+                         role="progressbar"
+                         style="width: 100%"
+                         aria-valuenow="100"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('DOM loaded, initializing upload functionality...');
+
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('imageInput');
+    const uploadContent = document.getElementById('uploadContent');
+    const previewContent = document.getElementById('previewContent');
+    const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+    const imageInfo = document.getElementById('imageInfo');
+    const submitBtn = document.getElementById('submitBtn');
+    const changeImageBtn = document.getElementById('changeImage');
+
+    // Debug: Check if all elements are found
+    console.log('Elements found:', {
+        uploadArea: !!uploadArea,
+        fileInput: !!fileInput,
+        uploadContent: !!uploadContent,
+        previewContent: !!previewContent,
+        imagePreviewContainer: !!imagePreviewContainer,
+        imageInfo: !!imageInfo,
+        submitBtn: !!submitBtn,
+        changeImageBtn: !!changeImageBtn
+    });
+    
+    // File input change handler
+    if (fileInput) {
+        fileInput.addEventListener('change', handleFileSelect);
+        console.log('File input change listener added');
+    }
+
+    // Change image button
+    if (changeImageBtn) {
+        changeImageBtn.addEventListener('click', function() {
+            console.log('Change image button clicked');
+            fileInput.value = '';
+            showUploadArea();
+            submitBtn.disabled = true;
+        });
+    }
+    
+    // Drag and drop handlers
+    uploadArea.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        uploadArea.classList.add('dragover');
+    });
+    
+    uploadArea.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+    });
+    
+    uploadArea.addEventListener('drop', function(e) {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+        
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            handleFileSelect();
+        }
+    });
+    
+    // Click to upload
+    uploadArea.addEventListener('click', function() {
+        if (uploadContent.style.display !== 'none') {
+            fileInput.click();
+        }
+    });
+    
+    function handleFileSelect() {
+        console.log('handleFileSelect called');
+        const files = Array.from(fileInput.files);
+        console.log('Selected files:', files);
+
+        if (files.length > 0) {
+            console.log(`Processing ${files.length} files`);
+
+            // Validate files
+            const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+            const invalidFiles = files.filter(file => !validTypes.includes(file.type));
+
+            if (invalidFiles.length > 0) {
+                console.log('Invalid file types found:', invalidFiles.map(f => f.type));
+                alert(`Invalid file types found: ${invalidFiles.map(f => f.name).join(', ')}\nSupported formats: JPG, JPEG, PNG, WebP`);
+                return;
+            }
+
+            if (files.length > 10) {
+                alert('You can upload maximum 10 images at once.');
+                return;
+            }
+
+            // Clear previous previews
+            imagePreviewContainer.innerHTML = '';
+
+            // Show previews for all files
+            let loadedCount = 0;
+            files.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const previewDiv = document.createElement('div');
+                    previewDiv.className = 'col-md-4 col-sm-6 mb-3';
+                    previewDiv.innerHTML = `
+                        <div class="card">
+                            <img src="${e.target.result}" class="card-img-top" style="height: 150px; object-fit: cover;" alt="Preview ${index + 1}">
+                            <div class="card-body p-2">
+                                <h6 class="card-title small mb-1" title="${file.name}">${file.name.length > 20 ? file.name.substring(0, 20) + '...' : file.name}</h6>
+                                <small class="text-muted">${(file.size / 1024 / 1024).toFixed(2)} MB</small>
+                            </div>
+                        </div>
+                    `;
+                    imagePreviewContainer.appendChild(previewDiv);
+
+                    loadedCount++;
+                    if (loadedCount === files.length) {
+                        // All files loaded, show summary
+                        const totalSize = files.reduce((sum, f) => sum + f.size, 0);
+                        imageInfo.innerHTML = `
+                            <strong>${files.length} image${files.length !== 1 ? 's' : ''} selected</strong><br>
+                            Total size: ${(totalSize / 1024 / 1024).toFixed(2)} MB
+                        `;
+                        showPreview();
+                        submitBtn.disabled = false;
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+    }
+    
+    function showPreview() {
+        uploadContent.style.display = 'none';
+        previewContent.style.display = 'block';
+    }
+    
+    function showUploadArea() {
+        uploadContent.style.display = 'block';
+        previewContent.style.display = 'none';
+    }
+
+    // Handle form submission with progress modal
+    window.handleFormSubmit = function() {
+        const files = fileInput.files;
+        if (files.length === 0) {
+            alert('Please select at least one image to compress.');
+            return false;
+        }
+
+        // Show progress modal
+        const progressModal = new bootstrap.Modal(document.getElementById('progressModal'));
+        const progressText = document.getElementById('progressText');
+        const progressDetail = document.getElementById('progressDetail');
+
+        // Update progress text based on number of files
+        if (files.length === 1) {
+            progressText.textContent = 'Compressing your image...';
+            progressDetail.textContent = 'Please wait while we optimize your image size.';
+        } else {
+            progressText.textContent = `Compressing ${files.length} images...`;
+            progressDetail.textContent = `Please wait while we process and optimize all ${files.length} images.`;
+        }
+
+        progressModal.show();
+
+        // Allow form submission to continue
+        return true;
+    };
+});
+</script>
+{% endblock %}
